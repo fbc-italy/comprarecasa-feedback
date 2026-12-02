@@ -242,18 +242,19 @@
     }
 
     const payload = {
+      form: 'feedback',
       nome,
       utile,
       perche: fd.get('perche') || '',
       momento: fd.get('momento') || '',
-      approfondire: fd.getAll('approfondire'),
+      approfondire: fd.getAll('approfondire').join(', '),
       altroTema: fd.get('altroTema') || '',
       pronto: fd.get('pronto') || '',
       cosaManca: fd.get('cosaManca') || '',
       formato: fd.get('formato') || '',
-      prossimi: fd.getAll('prossimi'),
+      prossimi: fd.getAll('prossimi').join(', '),
       consulenza,
-      esperti: esp,
+      esperti: esp.join(', '),
       telefono: consulenza === 'si' ? tel : '',
       inviatoIl: new Date().toISOString()
     };
@@ -262,12 +263,13 @@
     btn.disabled = true;
     try {
       if (ENDPOINT) {
-        const res = await fetch(ENDPOINT, {
+        // Dati inviati come form, senza header JSON, per evitare il blocco CORS di Apps Script.
+        // mode 'no-cors': il browser non legge la risposta, ma il dato viene salvato nel foglio.
+        await fetch(ENDPOINT, {
           method: 'POST',
-          headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify(payload)
+          mode: 'no-cors',
+          body: new URLSearchParams(payload)
         });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
       } else {
         console.log('Feedback (ENDPOINT non impostato):', payload);
       }
@@ -275,8 +277,9 @@
       document.getElementById('sent').classList.add('show');
       document.getElementById('sent').scrollIntoView({behavior: 'smooth', block: 'center'});
     } catch (err) {
+      console.error('Invio feedback fallito:', err);
       btn.disabled = false;
-      alert('Non siamo riusciti a inviare il feedback. Riprova tra poco.');
+      alert('Non siamo riusciti a inviare il feedback. Riprova tra poco.\n\nDettaglio tecnico: ' + err.message);
     }
   });
 </script>
